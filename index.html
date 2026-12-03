@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>スケジュールweb</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 24px 16px;
+            box-sizing: border-box;
+            gap: 20px;
+        }
+        .app_container {
+            display: flex;
+            gap: 20px;
+            background: #fff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        .calendar_section {
+            width: 320px;
+            max-width: 100%;
+        }
+        .calendar_header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .calendar_header h2 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: #333;
+        }
+        .calendar_header button {
+            background: #007bff;
+            color: #fff;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        .calendar_header button:hover {
+            background: #0056b3;
+        }
+        .calendar_grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+        text-align: center;
+        }
+        .day_name {
+            font-weight: bold;
+            color: #6c757d;
+            font-size: 0.8rem;
+            padding-bottom: 8px;
+        }
+        .day {
+            position: relative;
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: #333;
+            transition: background 0.2s, color 0.2s;
+        }
+        .day:hover:not(.empty) {
+            background: #e9ecef;
+        }
+        .day.today {
+            border: 2px solid #007bff;
+        }
+        .day.selected {
+            background: #007bff;
+            color: #fff;
+        }
+        .day.empty {
+            cursor: default;
+        }
+        .event_dot {
+            width: 5px;
+            height: 5px;
+            background-color: #28a745;
+            border-radius: 50%;
+            position: absolute;
+            bottom: 6px;
+        }
+        .day.selected .event_dot {
+            background-color: #fff;
+        }
+        .schedule_section {
+            width: 280px;
+            max-width: 100%;
+            border-left: 1px solid #eee;
+            padding-left: 20px;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+        .schedule_section h3 {
+            margin-top: 0;
+            font-size: 1rem;
+            color: #333;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 8px;
+        }
+        .schedule_list {
+            flex-grow: 1;
+            overflow-y: auto;
+            max-height: 250px;
+            list-style: none;
+            padding: 0;
+            margin: 0 0 15px 0;
+        }
+        .schedule_item {
+            background: #f8f9fa;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            word-break: break-word;
+        }
+        .schedule_item button {
+            background: none;
+            border: none;
+            color: #dc3545;
+            cursor: pointer;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+        .schedule_form {
+            display: flex;
+            gap: 8px;
+        }
+        .schedule_form input {
+            flex-grow: 1;
+            padding: 8px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            min-width: 0;
+        }
+        .schedule_form button {
+            background: #28a745;
+            color: #fff;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .schedule_form button:hover {
+            background: #218838;
+        }
+        .app_notice {
+            width: 668px;
+            max-width: 100%;
+            background: #fff;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+            margin: 0;
+            font-size: 0.88rem;
+            line-height: 1.7;
+            color: #495057;
+            box-sizing: border-box;
+        }
+        .app_notice strong {
+            color: #212529;
+        }
+        @media (max-width: 680px) {
+            .app_container {
+                flex-direction: column;
+                width: 100%;
+                padding: 18px;
+            }
+            .calendar_section,
+            .schedule_section {
+                width: 100%;
+            }
+            .schedule_section {
+                border-left: none;
+                border-top: 1px solid #eee;
+                padding-left: 0;
+                padding-top: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app_container">
+        <div class="calendar_section">
+            <div class="calendar_header">
+                <button id="prevBtn" type="button">&lt;</button>
+                <h2 id="monthYear"></h2>
+                <button id="nextBtn" type="button">&gt;</button>
+            </div>
+            <div class="calendar_grid" id="calendarGrid">
+                <div class="day_name" style="color: #dc3545;">日</div>
+                <div class="day_name">月</div>
+                <div class="day_name">火</div>
+                <div class="day_name">水</div>
+                <div class="day_name">木</div>
+                <div class="day_name">金</div>
+                <div class="day_name" style="color: #007bff;">土</div>
+            </div>
+        </div>
+        <div class="schedule_section">
+            <h3 id="selectedDateTitle">日付を選択してください</h3>
+            <ul class="schedule_list" id="scheduleList">
+                <li style="color: #888; font-size: 0.85rem;">日付をクリックすると予定が表示されます</li>
+            </ul>
+            <form class="schedule_form" id="scheduleForm" style="display: none;">
+                <input type="text" id="eventInput" placeholder="予定を入力..." required>
+                <button type="submit">追加</button>
+            </form>
+        </div>
+    </div>
+
+    <p class="app_notice">
+        <strong>【Webアプリケーションについて】</strong><br>
+        本ページは静的サイトとして公開されており、入力された予定データはご利用中のブラウザの保存領域（localStorage）にのみ記録されます。外部サーバーへ送信・共有されることはありませんのでご安心ください。<br>
+        なお、データは「同じ端末・同じブラウザ」に紐づくため、別の端末や別のブラウザへは自動で引き継がれません。また、シークレット／プライベートブラウジングでの利用時や、ブラウザの閲覧履歴・サイトデータの削除を行った場合、保存データが消えることがあります。大切な予定はメモや別のツールにも控えておくことをおすすめします。
+    </p>
+
+    <script>
+        const monthYear = document.getElementById('monthYear');
+        const calendarGrid = document.getElementById('calendarGrid');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const selectedDateTitle = document.getElementById('selectedDateTitle');
+        const scheduleList = document.getElementById('scheduleList');
+        const scheduleForm = document.getElementById('scheduleForm');
+        const eventInput = document.getElementById('eventInput');
+
+        let currentDate = new Date();
+        let selectedDateStr = null;
+        let events = JSON.parse(localStorage.getItem('calendarEvents')) || {};
+
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            const options = { year: 'numeric', month: 'long' };
+            monthYear.textContent = currentDate.toLocaleDateString('ja-JP', options);
+            while (calendarGrid.children.length > 7) {
+              calendarGrid.removeChild(calendarGrid.lastChild);
+            }
+            const firstDayIndex = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+            const today = new Date();
+
+            for (let i = 0; i < firstDayIndex; i++) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.classList.add('day', 'empty');
+                calendarGrid.appendChild(emptyDiv);
+            }
+
+            for (let i = 1; i <= totalDays; i++) {
+                const dayDiv = document.createElement('div');
+                dayDiv.classList.add('day');
+                dayDiv.textContent = i;
+                const monthStr = String(month + 1).padStart(2, '0');
+                const dayStr = String(i).padStart(2, '0');
+                const dateKey = `${year}-${monthStr}-${dayStr}`;
+
+                if (
+                    i === today.getDate() &&
+                    month === today.getMonth() &&
+                    year === today.getFullYear()
+                ) {
+                    dayDiv.classList.add('today');
+                }
+                if (dateKey === selectedDateStr) {
+                    dayDiv.classList.add('selected');
+                }
+                if (events[dateKey] && events[dateKey].length > 0) {
+                    const dot = document.createElement('div');
+                    dot.classList.add('event_dot');
+                    dayDiv.appendChild(dot);
+                }
+                    dayDiv.addEventListener('click', () => {
+                    selectedDateStr = dateKey;
+                    selectedDateTitle.textContent = `${year}年${month + 1}月${i}日の予定`;
+                    scheduleForm.style.display = 'flex';
+                    renderCalendar();
+                    renderSchedules();
+                });
+                calendarGrid.appendChild(dayDiv);
+            }
+        }
+
+        function renderSchedules() {
+            scheduleList.innerHTML = '';
+            if (!selectedDateStr || !events[selectedDateStr] || events[selectedDateStr].length === 0) {
+                const emptyLi = document.createElement('li');
+                emptyLi.style.color = '#888';
+                emptyLi.style.fontSize = '0.85rem';
+                emptyLi.textContent = '予定はありません';
+                scheduleList.appendChild(emptyLi);
+                return;
+            }
+
+            events[selectedDateStr].forEach((eventText, index) => {
+                const li = document.createElement('li');
+                li.classList.add('schedule_item');
+
+                const span = document.createElement('span');
+                span.textContent = eventText;
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.textContent = '削除';
+                delBtn.addEventListener('click', () => {
+                    deleteEvent(selectedDateStr, index);
+                });
+
+                li.appendChild(span);
+                li.appendChild(delBtn);
+                scheduleList.appendChild(li);
+            });
+        }
+
+        scheduleForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = eventInput.value.trim();
+            if (!text || !selectedDateStr) return;
+
+            if (!events[selectedDateStr]) {
+                events[selectedDateStr] = [];
+            }
+            events[selectedDateStr].push(text);
+            localStorage.setItem('calendarEvents', JSON.stringify(events));
+
+            eventInput.value = '';
+            renderCalendar();
+            renders();
+        });
+
+        function deleteEvent(dateKey, index) {
+            events[dateKey].splice(index, 1);
+            if (events[dateKey].length === 0) {
+                delete events[dateKey];
+            }
+            localStorage.setItem('calendarEvents', JSON.stringify(events));
+            renderCalendar();
+            renderSchedules();
+        }
+
+        prevBtn.addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        });
+
+        nextBtn.addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        });
+
+        renderCalendar();
+    </script>
+</body>
+</html>
